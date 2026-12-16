@@ -9,6 +9,8 @@ import { useBackHandler } from '../app/back';
 export const MENU_ITEMS: { name: RouteName; key: string }[] = [
   { name: 'home', key: 'nav.home' },
   { name: 'read', key: 'nav.read' },
+  { name: 'reading', key: 'nav.reading' },
+  { name: 'qt-notes', key: 'nav.qt_notes' },
   { name: 'sermons', key: 'nav.sermons' },
   { name: 'settings', key: 'nav.settings' },
   { name: 'about', key: 'nav.about' },

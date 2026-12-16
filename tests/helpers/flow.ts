@@ -32,9 +32,16 @@ export async function selectWithChecks(page: Page, chapterRef: string, verses: n
   await expect(page.getByTestId('action-bar')).toBeVisible();
 }
 
+/** Unfold the selection bar's panel if it is folded, then press one of its buttons. */
+export async function openAction(page: Page, key: 'draft' | 'my_sermons' | 'qt_note') {
+  const more = page.getByTestId('action-more');
+  if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+  await page.getByTestId(`action-${key}`).click();
+}
+
 /** Search My Sermons from a selection, pick the first result and open an outline with it. */
 export async function retrieveIntoOutline(page: Page) {
-  await page.getByTestId('action-my_sermons').click();
+  await openAction(page, 'my_sermons');
   await expect(page.getByTestId('retrieve-result').first()).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('retrieve-pick').first().click();
   await expect(page.getByTestId('retrieve-pick').first()).toHaveAttribute('aria-pressed', 'true');

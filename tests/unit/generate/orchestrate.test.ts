@@ -87,13 +87,13 @@ describe('generate', () => {
     const db = await fresh();
     await putLibraryItem({ id: 'l1', kind: 'example', body: '예시', tags: [], verse_refs: ['JHN 15:5'], created_at: 1, updated_at: 1 } as never, db);
     await putLibraryItem({ id: 'l2', kind: 'one_liner', body: '한마디', tags: [], verse_refs: ['JHN 15:2'], created_at: 1, updated_at: 1 } as never, db);
-    const f = scripted('ko-799', 'ko-1201', 'ok-ko');
+    const f = scripted('ko-1499', 'ko-2501', 'ok-ko');
     const out = await generate(request, deps(f, db));
     expect(f).toHaveBeenCalledTimes(2);
     expect(out.kind).toBe('fallback');
     if (out.kind !== 'fallback') return;
     expect(out).toMatchObject({ reason: 'validation', calls: 2 });
-    expect(out.issues[0]).toMatchObject({ kind: 'length', actual: 1201 });
+    expect(out.issues[0]).toMatchObject({ kind: 'length', actual: 2501 });
     expect(out.independent.outline.ref).toBe('JHN 15:1-5');
     expect(out.independent.outline.sections.flatMap((s) => s.blocks).filter((b) => b.kind === 'quote_excerpt')).toHaveLength(2);
     expect(out.independent.library.map((h) => h.item.id)).toEqual(['l2', 'l1']);

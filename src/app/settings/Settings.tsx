@@ -101,8 +101,9 @@ export function Settings() {
 }
 
 const STATS_DAYS = 30;
-const RATE_KEYS: (keyof SelectionRates)[] = ['entrySuccess', 'cancel', 'directInput'];
-const RATE_LABEL: Record<keyof SelectionRates, string> = { entrySuccess: 'entry_success', cancel: 'cancel', directInput: 'direct_input' };
+// No direct-input rate any more: the reader has no reference input or verse list (only book and chapter).
+const RATE_KEYS = ['entrySuccess', 'cancel'] as const;
+const RATE_LABEL: Record<(typeof RATE_KEYS)[number], string> = { entrySuccess: 'entry_success', cancel: 'cancel' };
 
 /** Local-only selection metrics (DESIGN 3.1.1 metrics). Read from local_stats; never sent anywhere. */
 function SelectionStats() {

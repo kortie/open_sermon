@@ -17,12 +17,16 @@ const Library = lazy(() => import('./library/Library').then((m) => ({ default: m
 const Generate = lazy(() => import('./generate/Generate').then((m) => ({ default: m.Generate })));
 const Personas = lazy(() => import('./persona/Personas').then((m) => ({ default: m.Personas })));
 const ImportWizard = lazy(() => import('../ui/settings/bibles/ImportWizard').then((m) => ({ default: m.ImportWizard })));
+const QtNoteList = lazy(() => import('./qt/QtNotes').then((m) => ({ default: m.QtNoteList })));
+const QtNoteScreen = lazy(() => import('./qt/QtNotes').then((m) => ({ default: m.QtNoteScreen })));
+const ReadingChart = lazy(() => import('./reading/ReadingChart').then((m) => ({ default: m.ReadingChart })));
 const About = lazy(() => import('./about/About').then((m) => ({ default: m.About })));
 const BibleGuide = lazy(() => import('../ui/settings/bibles/BibleGuide').then((m) => ({ default: m.BibleGuide })));
 
 /** Menu item that stays highlighted on screens opened from it. */
 function menuItemFor(name: RouteName): RouteName {
   if (name === 'search' || name === 'generate' || name === 'outline' || name === 'library' || name === 'retrieve') return 'read';
+  if (name === 'qt-note') return 'qt-notes';
   if (name === 'persona' || name === 'bible-import' || name === 'bible-guide') return 'settings';
   return name;
 }
@@ -59,6 +63,9 @@ export function App() {
   else if (route.name === 'bible-import') screen = <ImportWizard key={route.key} />;
   else if (route.name === 'bible-guide') screen = <BibleGuide />;
   else if (route.name === 'about') screen = <About />;
+  else if (route.name === 'reading') screen = <ReadingChart />;
+  else if (route.name === 'qt-notes') screen = <QtNoteList />;
+  else if (route.name === 'qt-note') screen = <QtNoteScreen key={route.key} refParam={route.params.get('ref') ?? undefined} idParam={route.params.get('id') ?? undefined} />;
   else if (route.name === 'generate') screen = <Generate key={route.key} refParam={route.params.get('ref') ?? ''} kindParam={route.params.get('kind') ?? undefined} />;
   else screen = <Home />;
 

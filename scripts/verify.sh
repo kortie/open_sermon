@@ -49,7 +49,7 @@ existing() { for p in "$@"; do [ -e "$p" ] && printf '%s\n' "$p"; done; }
 run_static() {
   echo "── static checks"
   local indep
-  indep=$(existing src/core/{bible,bible-import,selection,sermon,compose,persona,validate,vault,backup,store})
+  indep=$(existing src/core/{bible,bible-import,selection,sermon,compose,persona,validate,vault,backup,store,meditation})
   # (3) independent modules must not import llm/generate
   # shellcheck disable=SC2086
   static_check "no-llm-import" grep -rnE "(from|import)\s*\(?\s*['\"]([^'\"]*/)?(llm|generate)(/[^'\"]*)?['\"]" $indep

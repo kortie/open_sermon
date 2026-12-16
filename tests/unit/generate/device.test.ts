@@ -10,7 +10,8 @@ import { getLlmCalls } from '../../../src/core/store/local-stats';
 import { openDb } from '../../../src/core/store/db';
 import { fixture, KEYWORDS_KO, ref, SOURCES, VERSES } from '../../fixtures/llm-responses';
 
-const ok = fixture('ok-ko') as { sermon: { title: string; body: string; verse_refs: string[] }; examples: unknown[]; humor: unknown[] };
+// About 1000 characters: inside the on-device range (the cloud ok-ko is 2000).
+const ok = fixture('ok-ko-device') as { sermon: { title: string; body: string; verse_refs: string[] }; examples: unknown[]; humor: unknown[] };
 let n = 0;
 const opened: IDBDatabase[] = [];
 async function fresh() {
@@ -63,13 +64,13 @@ describe('buildDevicePrompt', () => {
   it('draft: persona block, length range and the draft-only format; no persona for the short kinds', () => {
     const persona = defaultPersona('p', 'MY-LABEL');
     const p = buildDevicePrompt({ lang: 'ko', bibleId: 'krv', verses: VERSES, keywords: ['열매'], kind: 'sermon', persona });
-    expect(p.user.startsWith(`[설교자]\n${buildPersonaBlock(persona, 'ko')}`)).toBe(true);
+    expect(p.user.startsWith(`[설교자]\n${buildPersonaBlock(persona, 'ko', '1000')}`)).toBe(true);
     expect(p.user).not.toContain('MY-LABEL');
     expect(p.user).toContain('800~1200자');
     expect(p.user).toContain('{"sermon":{"title":"","body":"","verse_refs":[]}}');
     expect(p.user).not.toContain('"examples"');
     const fallback = buildDevicePrompt({ lang: 'en', bibleId: 'kjv', verses: VERSES, keywords: [], kind: 'sermon' });
-    expect(fallback.user).toContain(buildPersonaBlock(defaultPersona('default', ''), 'en'));
+    expect(fallback.user).toContain(buildPersonaBlock(defaultPersona('default', ''), 'en', '650'));
     expect(fallback.user).toContain('550 to 750 words');
     expect(buildDevicePrompt({ lang: 'ko', bibleId: 'krv', verses: VERSES, keywords: [], kind: 'example', persona }).user).not.toContain('[설교자]');
     expect([deviceMaxTokens('sermon'), deviceMaxTokens('example'), deviceMaxTokens('one_liner')]).toEqual([2048, 1024, 1024]);

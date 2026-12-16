@@ -16,6 +16,7 @@ import { getActivePersona, hasConsent } from '../../core/store';
 import { t, useLanguage } from '../../i18n';
 import { FallbackView } from '../../ui/result/FallbackView';
 import { ResultPanel } from '../../ui/result/ResultPanel';
+import { emphasisKeywords } from './keywords';
 import { bundledBible, usePreferences } from '../preferences';
 import { navigate } from '../router';
 import { useBible, useReader } from '../useBible';
@@ -158,7 +159,10 @@ function GenerateScreen({ refText, reference, kind, ctx, bibleId, verses, import
   const id = useId();
   const lang = useLanguage();
   const prefs = usePreferences();
-  const [words, setWords] = useState(() => queryKeywords(verses.map((v) => v.text).join(' ')).join(', '));
+  // The draft starts from the persona's emphases; examples and remarks from words of the passage.
+  const [words, setWords] = useState(() =>
+    (kind === 'sermon' ? emphasisKeywords(ctx.persona) : queryKeywords(verses.map((v) => v.text).join(' '))).join(', '),
+  );
   const [phase, setPhase] = useState<Phase>({ p: 'confirm' });
   const controller = useRef<AbortController | null>(null);
   // Back key while sending: stop the request (same as the cancel button).

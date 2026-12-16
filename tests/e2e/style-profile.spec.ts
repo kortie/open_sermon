@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import appConfig from '../../config/app.config.json' with { type: 'json' };
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
-import { selectWithChecks, visibleTextHasNoInternalTerms } from '../helpers/flow';
+import { openAction, selectWithChecks, visibleTextHasNoInternalTerms } from '../helpers/flow';
 import { blockExternalRequests } from '../helpers/network';
 import { connectThroughWizard, mockProvider, modelReply, OK, queue } from '../helpers/provider';
 import { noHorizontalScroll, smallTargets } from '../helpers/ui';
@@ -86,7 +86,7 @@ test('2 sermons: limited notice → confirm → masked text sent → profile sho
 
   // S09: the fresh profile goes into the prompt, and the notice says so.
   await selectWithChecks(page, '요 15', [1, 2, 3, 4, 5]);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await expect(page.getByTestId('generate-notice-style')).toHaveText(ko.generate.notice_body_style, { timeout: 20_000 });
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-panel')).toBeVisible({ timeout: 20_000 });
@@ -105,7 +105,7 @@ test('2 sermons: limited notice → confirm → masked text sent → profile sho
   await expect(card.getByTestId('style-profile-fields')).toHaveCount(0);
 
   await selectWithChecks(page, '요 15', [1, 2, 3, 4, 5]);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await expect(page.getByTestId('generate-notice')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('generate-notice-style')).toHaveCount(0);
 });

@@ -6,7 +6,8 @@ import { on_device_ai } from '../../../config/app.config.json';
 import { validateShort } from '../../../src/core/validate/short';
 import { fixture, ref, SOURCES } from '../../fixtures/llm-responses';
 
-const ok = fixture('ok-ko') as { sermon: { title: string; body: string; verse_refs: string[] }; examples: unknown[]; humor: { text: string; purpose: string }[] };
+// About 1000 characters: inside the on-device range (the cloud ok-ko is 2000).
+const ok = fixture('ok-ko-device') as { sermon: { title: string; body: string; verse_refs: string[] }; examples: unknown[]; humor: { text: string; purpose: string }[] };
 const base = { lang: 'ko' as const, inputRefs: [ref('JHN 15:1-5')], copySources: [], quotedBlocks: [] };
 
 describe('validateShort: everyday example', () => {
@@ -74,8 +75,9 @@ describe('validateShort: Reflection Draft', () => {
   it('the on-device length range (ko characters, en words) blocks the draft only outside it', () => {
     const ko = on_device_ai.draft_length.ko;
     const en = on_device_ai.draft_length.en;
-    expect(ko.min).toBeLessThan(800);
-    expect(ko.max).toBeGreaterThan(1200);
+    // Wider than what the on-device prompt asks for (the small model cannot count).
+    expect(ko.min).toBeLessThan(on_device_ai.draft_prompt_length.ko.min);
+    expect(ko.max).toBeGreaterThan(on_device_ai.draft_prompt_length.ko.max);
     const koBody = (n: number) => sermon({ body: '가'.repeat(n) });
     expect(validateShort({ ...base, kind: 'sermon', output: koBody(ko.min) }).ok).toBe(true);
     expect(validateShort({ ...base, kind: 'sermon', output: koBody(ko.max) }).ok).toBe(true);

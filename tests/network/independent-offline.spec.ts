@@ -3,15 +3,7 @@
 // Search My Sermons → Message Outline → library → persona → sermon deletion.
 import { expect, test, type Page } from '@playwright/test';
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
-import {
-  addLibraryItem,
-  createPersona,
-  deleteAllSermons,
-  fillAndSaveOutline,
-  retrieveIntoOutline,
-  selectWithChecks,
-  uploadSermon,
-} from '../helpers/flow';
+import { addLibraryItem, createPersona, deleteAllSermons, fillAndSaveOutline, retrieveIntoOutline, selectWithChecks, uploadSermon } from '../helpers/flow';
 import { blockExternalRequests, waitForServiceWorker } from '../helpers/network';
 
 async function scenario(page: Page) {
@@ -31,9 +23,9 @@ async function scenario(page: Page) {
   await expect(page.getByTestId('outline-item').filter({ hasText: '오프라인 구성표' })).toHaveCount(1);
   // Library from the action bar.
   await page.goto('/#/library');
-  await addLibraryItem(page, 'one_liner', '붙어 있는 가지가 열매를 맺습니다.', '요 15:5');
-  await selectWithChecks(page, '요 15', [5]);
-  await page.getByTestId('action-remark').click();
+  await addLibraryItem(page, 'example', '붙어 있는 가지가 열매를 맺습니다.', '요 15:5');
+  // The library opens for the verse (no selection-bar entry any more).
+  await page.goto(`/#/library?ref=${encodeURIComponent('JHN 15:5')}&kind=example`);
   await expect(page.getByTestId('library-item')).toHaveCount(1);
   // Persona.
   await createPersona(page, '오프라인 성향');

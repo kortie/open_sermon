@@ -12,34 +12,17 @@
     "next": "Next chapter",
     "chapter_heading": "{book} {chapter}",
     "verse_list": "Bible text",
-    "picker_open": "Choose book and chapter",
     "picker_close": "Close",
-    "picker_books": "Choose a book",
-    "picker_chapters": "{book}: choose a chapter",
-    "picker_back": "Choose another book",
     "testament_ot": "Old Testament",
     "testament_nt": "New Testament",
     "chapter_missing": "This chapter is not in this version. Choose another chapter.",
     "toolbar": "Reading tools",
     "bible_choose": "Choose a Bible version",
     "bible_manage": "Import or manage versions",
-    "bible_imported": "Imported version"
-  },
-  "reference": {
-    "label": "Go to a passage",
-    "placeholder": "e.g. John 3:16, John 15:1-8",
-    "go": "Go",
-    "error": {
-      "EMPTY": "Enter a passage.",
-      "TOO_LONG": "Use 50 characters or fewer.",
-      "BAD_CHARS": "Use only letters, numbers, colon (:), hyphen (-) and comma (,).",
-      "UNKNOWN_BOOK": "Book name not found. e.g. John 3:16",
-      "BAD_FORMAT": "Format not recognized. e.g. John 3:16, John 15:1-8",
-      "REVERSED_RANGE": "The first verse number is larger than the last. e.g. John 15:1-8",
-      "ZERO_OR_NEGATIVE": "Chapters and verses start at 1.",
-      "MULTI_CHAPTER": "Choose verses within one chapter.",
-      "OUT_OF_RANGE": "That chapter or verse is not in this translation."
-    }
+    "bible_imported": "Imported version",
+    "book_choose": "Choose a book",
+    "chapter_choose": "Choose a chapter",
+    "chapter_label": "Ch. {n}"
   },
   "search": {
     "label": "Words to find",
@@ -60,8 +43,10 @@
   "nav": {
     "home": "Home",
     "read": "Read",
-    "settings": "Settings",
+    "reading": "Reading Chart",
+    "qt_notes": "QT Notes",
     "sermons": "My Sermons",
+    "settings": "Settings",
     "about": "About"
   },
   "language": {
@@ -107,7 +92,6 @@
       "hint": "Last 30 days. Stored only on this device and never sent anywhere.",
       "entry_success": "Long presses that started a selection",
       "cancel": "Selections cleared without any action",
-      "direct_input": "Verses opened by typing a reference",
       "percent": "{n}%",
       "none": "No data yet"
     },
@@ -278,18 +262,16 @@
     "count": "Verses selected: {n}",
     "check_selected": "Selected, verse {verse}",
     "check_select": "Select verse {verse}",
-    "copy": "Copy",
-    "copied": "Reference and text copied.",
-    "copy_failed": "Could not copy. Please tap again.",
-    "clear_last": "Clear last",
     "clear_all": "Clear all",
     "action": {
-      "outline": "Message Outline",
       "my_sermons": "Search My Sermons",
-      "illustrations": "Everyday Illustrations",
-      "remark": "Light Remark",
-      "draft": "Reflection Draft"
-    }
+      "draft": "Reflection Draft",
+      "qt_note": "Write QT Note"
+    },
+    "mark_read": "Mark as read",
+    "read_mark": "read",
+    "mark_failed": "Could not save the reading mark. Please tap again.",
+    "more": "Share · QT"
   },
   "sermons": {
     "title": "My Sermons",
@@ -497,7 +479,7 @@
     "saved": "Persona saved.",
     "deleted": "Persona deleted.",
     "name_label": "Label (up to 20 characters, e.g. Sunday morning)",
-    "length_fixed": "About 1000 characters (the draft only; added illustrations and remarks not counted)",
+    "length_fixed": "About 1300 words (the draft only; added illustrations and remarks not counted)",
     "field": {
       "denomination": "Church tradition",
       "emphasis": "Emphasis (choose one or more)",
@@ -539,7 +521,7 @@
       "adult": "Adults"
     },
     "length": {
-      "1000": "About 1000 characters"
+      "1000": "About 1300 words"
     },
     "summary": "{denomination} · {style} · {tone} · {audience}",
     "error": {
@@ -558,7 +540,7 @@
   "backup": {
     "title": "Backup",
     "hint": "If you change devices or remove the app, what you saved on this device is lost. Make a backup file and keep it yourself. The app never sends this file anywhere.",
-    "includes": "The backup holds: your sermon manuscripts, personas, library, message outlines, and your language and Bible settings.",
+    "includes": "The backup holds: your sermon manuscripts, personas, library, message outlines, Bible reading marks, QT notes, and your language and Bible settings.",
     "excludes": "API keys and Bibles you imported yourself are left out by default.",
     "export_title": "Make a backup file",
     "password_label": "Backup password (8+ characters)",
@@ -612,7 +594,9 @@
     "bibles_confirm_text": "Only text you own or have permission to use should be included. Do not give the backup file to anyone else.",
     "bibles_confirm_yes": "Include",
     "bibles_confirm_no": "Leave out",
-    "import_bibles": "Imported versions: {n}"
+    "import_bibles": "Imported versions: {n}",
+    "import_reading": "Bible reading marks: {n} chapters",
+    "import_qt_note": "QT notes: {n}"
   },
   "llm": {
     "provider_name": {
@@ -684,7 +668,16 @@
     "device_notice_body": "It is made on this phone from the passage and keywords you chose. Nothing is sent off the phone.",
     "device_notice_wait": "It may take a little while on some phones. Keep the app on screen while you wait.",
     "sending_device": "Making it on this phone. A draft can take a minute or two. Keep the app on screen while you wait.",
-    "no_connection_device": "You can also make a draft without a key, with the phone's built-in AI. Turn it on in Settings → Phone's built-in AI."
+    "no_connection_device": "You can also make a draft without a key, with the phone's built-in AI. Turn it on in Settings → Phone's built-in AI.",
+    "emphasis_keywords": {
+      "grace": "grace, gratitude, forgiveness",
+      "covenant": "covenant, promise, faithfulness",
+      "practice": "obedience, service, action",
+      "mission": "mission, gospel, witness",
+      "holy_spirit": "Spirit, guidance, power",
+      "meditation": "meditation, Word, prayer",
+      "community": "community, love, fellowship"
+    }
   },
   "result": {
     "ai_notice": "This is an AI-generated draft. Revise it to make it your own.",
@@ -882,5 +875,77 @@
         "unknown": "The payment didn't go through. Try again in a moment."
       }
     }
+  },
+  "qt": {
+    "title": "QT questions",
+    "common_1": "What is God saying to me through this passage today?",
+    "common_2": "Holding on to this passage, what can I put into practice in my life today?",
+    "fallback": "Which verse in {ref} stays with you most, and why?",
+    "themes": {
+      "love": {
+        "words": "love, loved, loveth",
+        "question": "What does love look like in this passage? Who can I share that love with today?"
+      },
+      "faith": {
+        "words": "faith, believe, trust",
+        "question": "What does this passage say about faith? What do I need to trust God with right now?"
+      },
+      "fear": {
+        "words": "fear, afraid, trouble, anxious, careful",
+        "question": "What worry or fear do I need to lay down before this passage?"
+      },
+      "prayer": {
+        "words": "pray, prayer, ask, supplication",
+        "question": "What does this passage teach about prayer? What do I want to ask for in prayer today?"
+      },
+      "repent": {
+        "words": "sin, repent, wicked, iniquity, transgress",
+        "question": "In the light of this passage, what thought or action do I need to turn from?"
+      },
+      "praise": {
+        "words": "praise, thank, rejoice, glad, sing",
+        "question": "What reasons to thank and praise God do I find in this passage?"
+      },
+      "promise": {
+        "words": "promise, covenant, eternal life, hope",
+        "question": "What promise of God is in this passage? How can I hold on to it today?"
+      },
+      "obey": {
+        "words": "commandment, keep, obey, do them",
+        "question": "What is this passage asking me to do? What is holding me back?"
+      }
+    }
+  },
+  "reading": {
+    "title": "Reading Chart",
+    "intro": "Select verses in Read and tap 'Mark as read' to fill this chart.",
+    "summary": "Verses read {read} / {total} ({pct}%)",
+    "chapters_done": "Chapters finished {n} / {total}",
+    "empty": "No verses marked as read yet. In Read, long-press verses to select them, then tap 'Mark as read'.",
+    "go_read": "Go to Read",
+    "book_progress": "{read} / {total} verses",
+    "chapter_aria": "Chapter {chapter}, {read} of {total} verses read",
+    "chapters_title": "{book}: tap a chapter to open it",
+    "legend_partial": "Partly read",
+    "legend_full": "Finished",
+    "clear_book": "Clear this book's reading marks",
+    "clear_confirm": "Clear all reading marks for {book}? This cannot be undone.",
+    "clear_yes": "Clear",
+    "clear_no": "Cancel",
+    "load_failed": "Could not load the reading chart. Please open it again."
+  },
+  "qt_note": {
+    "list_title": "QT Notes",
+    "list_intro": "Choose verses and tap 'Write QT Note'; your notes gather here. They are encrypted and kept only on this phone.",
+    "list_empty": "No QT notes yet. In Read the Bible, long-press a verse, then tap 'Write QT Note'.",
+    "title": "QT Note: {ref}",
+    "note_label": "What I felt and my prayer",
+    "saved": "Saved.",
+    "save_failed": "Could not save. Please tap again.",
+    "empty": "Write in at least one box before saving.",
+    "delete_confirm": "Delete this QT note? This cannot be undone.",
+    "delete_failed": "Could not delete. Please tap again.",
+    "to_list": "All Notes",
+    "missing": "This QT note was not found. Please choose it again from the list."
   }
 }

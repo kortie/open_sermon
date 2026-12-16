@@ -4,24 +4,15 @@ import { expect, test, type Page } from '@playwright/test';
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
 import { press, pointOn, tap, touch } from '../helpers/touch';
 import { noHorizontalScroll, smallTargets } from '../helpers/ui';
-import { nav, openBookPanel } from '../helpers/menu';
+import { nav } from '../helpers/menu';
 
 const verse = (page: Page, n: number) => page.locator(`[data-verse="${n}"]`);
 const check = (page: Page, n: number) => page.getByTestId(`check-${n}`);
 const ref = (page: Page) => page.getByTestId('action-ref').locator('span').first();
 
+const more = (page: Page) => page.getByTestId('action-more');
+
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __copied?: string };
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {
-        writeText: async (text: string) => {
-          w.__copied = text;
-        },
-      },
-    });
-  });
   await page.clock.install();
   await page.goto(`/#/read?ref=${encodeURIComponent('GEN 1')}`);
   await expect(page.getByTestId('chapter-title')).toHaveText('창세기 1장', { timeout: 20_000 });
@@ -56,6 +47,8 @@ test('moving 15 px before 450 ms cancels and leaves scrolling alone', async ({ p
 
 test('adjacent tap extends, distant tap adds a block, middle tap splits, tapping between merges', async ({ page }) => {
   await press(page, verse(page, 3), 500);
+  // Releasing the long press unfolds the panel; fold it to reach the verses below.
+  await more(page).click();
   await tap(page, verse(page, 4));
   await expect(ref(page)).toHaveText('창 1:3–4');
   await tap(page, verse(page, 2));
@@ -71,13 +64,14 @@ test('adjacent tap extends, distant tap adds a block, middle tap splits, tapping
   await expect(page.getByTestId('action-ref')).toContainText('5절 선택됨');
 });
 
-test('clear last, clear all, and tap on empty space end the selection', async ({ page }) => {
+test('clear all and tap on empty space end the selection; there is no copy or clear-last button', async ({ page }) => {
   await press(page, verse(page, 1), 500);
+  await more(page).click();
   await tap(page, verse(page, 2));
   await tap(page, verse(page, 6));
   await expect(ref(page)).toHaveText('창 1:1–2, 6');
-  await page.getByTestId('action-clear-last').click();
-  await expect(ref(page)).toHaveText('창 1:1–2');
+  await expect(page.getByTestId('action-copy')).toHaveCount(0);
+  await expect(page.getByTestId('action-clear-last')).toHaveCount(0);
   await page.getByTestId('action-clear-all').click();
   await expect(page.getByTestId('action-bar')).toHaveCount(0);
 
@@ -116,8 +110,7 @@ test('contextmenu is blocked in the reader only', async ({ page }) => {
       return el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     }, selector);
   expect(await fire('[data-verse="3"] .verse__text')).toBe(false);
-  await openBookPanel(page);
-  expect(await fire('[data-testid="ref-input"]')).toBe(true);
+  expect(await fire('[data-testid="picker-book"]')).toBe(true);
 });
 
 test('the check area alone selects and clears (no long press)', async ({ page }) => {
@@ -135,21 +128,44 @@ test('the check area alone selects and clears (no long press)', async ({ page })
   await expect(check(page, 3)).toHaveAccessibleName('3절 선택');
 });
 
-test('copy puts the reference and the verse text on the clipboard; the other actions are enabled', async ({ page }) => {
+test('the check area keeps the bar folded; the small button unfolds QT note, the draft and the other screens (no QT questions)', async ({ page }) => {
   await check(page, 1).click();
   await check(page, 2).click();
-  await check(page, 4).click();
-  await expect(ref(page)).toHaveText('창 1:1–2, 4');
-  await page.getByTestId('action-copy').click();
-  await expect(page.getByTestId('action-status')).toHaveText(ko.selection.copied);
-  const texts = await Promise.all([1, 2, 4].map((n) => verse(page, n).locator('.verse__text').textContent()));
-  const copied = await page.evaluate(() => (window as unknown as { __copied?: string }).__copied);
-  expect(copied).toBe(['창 1:1–2, 4', `1 ${texts[0]}`, `2 ${texts[1]}`, `4 ${texts[2]}`].join('\n'));
-  for (const k of ['outline', 'my_sermons', 'illustrations', 'remark'] as const) {
+  await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('action-panel')).toHaveCount(0);
+  await expect(page.getByTestId('action-mark-read')).toBeVisible();
+  await more(page).click();
+  await expect(more(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('qt-common-1')).toHaveCount(0);
+  await expect(page.getByTestId('action-qt_note')).toHaveText(ko.selection.action.qt_note);
+  await expect(page.getByTestId('action-draft')).toHaveText(ko.selection.action.draft);
+  for (const k of ['my_sermons'] as const) {
     const b = page.getByTestId(`action-${k}`);
     await expect(b).toBeEnabled();
     await expect(b).toHaveText(ko.selection.action[k]);
   }
+  // The outline, the light remark and everyday examples are no longer offered from the selection.
+  await expect(page.getByTestId('action-illustrations')).toHaveCount(0);
+  await expect(page.getByTestId('action-outline')).toHaveCount(0);
+  await expect(page.getByTestId('action-remark')).toHaveCount(0);
+  await more(page).click();
+  await expect(page.getByTestId('action-panel')).toHaveCount(0);
+});
+
+test('releasing a long press unfolds the panel; a tap that adds a verse does not', async ({ page }) => {
+  const p = await press(page, verse(page, 3), 500, false);
+  await expect(page.getByTestId('action-panel')).toHaveCount(0);
+  await touch(page, 'touchend', p.x, p.y);
+  await expect(page.getByTestId('action-panel')).toBeVisible();
+  await expect(page.getByTestId('action-qt_note')).toBeVisible();
+  await more(page).click();
+  await tap(page, verse(page, 4));
+  await expect(ref(page)).toHaveText('창 1:3–4');
+  await expect(page.getByTestId('action-panel')).toHaveCount(0);
+  // Ending the selection folds it: the next check-area selection starts folded.
+  await page.getByTestId('action-clear-all').click();
+  await check(page, 5).click();
+  await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('no horizontal scroll; check area and action bar buttons are at least 44×44 px', async ({ page }) => {
@@ -175,11 +191,8 @@ test('settings shows local selection stats', async ({ page }) => {
   await press(page, verse(page, 3), 300); // cancelled attempt
   await press(page, verse(page, 3), 500); // entry
   await page.getByTestId('action-clear-all').click(); // abandoned
-  await openBookPanel(page);
-  await page.getByTestId('ref-input').fill('창 2:1');
-  await page.getByTestId('ref-go').click();
   await nav(page, 'settings');
   await expect(page.getByTestId('stats-entrySuccess')).toHaveText('50%');
   await expect(page.getByTestId('stats-cancel')).toHaveText('100%');
-  await expect(page.getByTestId('stats-directInput')).toHaveText('50%');
+  await expect(page.getByTestId('stats-directInput')).toHaveCount(0);
 });

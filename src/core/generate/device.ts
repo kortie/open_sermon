@@ -10,7 +10,7 @@
 import { generation, on_device_ai } from '../../../config/app.config.json';
 import { DEVICE_PROVIDER, LlmError, type LlmClient } from '../llm';
 import { buildPersonaBlock, defaultPersona, type Persona } from '../persona';
-import { lengthBounds, validateShort, type Issue, type Lang, type ShortKind } from '../validate';
+import { validateShort, type Issue, type Lang, type ShortKind } from '../validate';
 import enDevice from '../../prompts/en/device.json';
 import koDevice from '../../prompts/ko/device.json';
 import { canonicalRef } from '../bible';
@@ -56,13 +56,14 @@ export function buildDevicePrompt(
   const passage = input.verses.map(verseLine).join('\n');
   if (passage.length > on_device_ai.max_passage_chars[input.lang]) throw new DevicePromptError('too_long');
   const keywords = [...new Set(input.keywords.map((k) => k.trim()).filter(Boolean))].slice(0, MAX_KEYWORDS);
-  const bounds = lengthBounds(input.lang);
+  // The small model gets a shorter range than the cloud models (on_device_ai.draft_prompt_length).
+  const bounds = on_device_ai.draft_prompt_length[input.lang];
   // The example reference is the passage's own first verse: a fixed example (JHN 15:5) was copied
   // into verse_refs and failed the range check.
   const ref = canonicalRef({ book: first.book, chapter: first.chapter, ranges: [{ start: first.verse, end: first.verse }] });
   const values = { min: bounds.min, max: bounds.max, ref };
   const sections = [
-    ...(input.kind === 'sermon' ? [`${p.headings.persona}\n${buildPersonaBlock(input.persona ?? defaultPersona('default', ''), input.lang)}`] : []),
+    ...(input.kind === 'sermon' ? [`${p.headings.persona}\n${buildPersonaBlock(input.persona ?? defaultPersona('default', ''), input.lang, String(Math.round((bounds.min + bounds.max) / 2)))}`] : []),
     `${p.headings.passage}\n${passage}`,
     // The light remark starts from the passage alone (user decision 2026-11-06).
     ...(input.kind === 'one_liner' ? [] : [`${p.headings.keywords}\n${keywords.join(', ')}`]),

@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
 import { choose, noHorizontalScroll, smallTargets, smallText } from '../helpers/ui';
-import { nav, openBookPanel } from '../helpers/menu';
+import { nav, pickPassage } from '../helpers/menu';
 
 async function independentFeaturesWork(page: Page) {
   await expect(page.getByTestId('home')).toBeVisible();
@@ -11,9 +11,7 @@ async function independentFeaturesWork(page: Page) {
   await page.getByTestId('home-search-go').click();
   await expect(page.getByTestId('search-results')).toBeVisible({ timeout: 20_000 });
   await nav(page, 'read');
-  await openBookPanel(page);
-  await page.getByTestId('ref-input').fill('요 3:16');
-  await page.getByTestId('ref-go').click();
+  await pickPassage(page, 43, 3);
   await expect(page.getByTestId('chapter-title')).toHaveText('요한복음 3장');
 }
 

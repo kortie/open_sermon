@@ -662,6 +662,7 @@
         "models",
         "max_output_tokens",
         "draft_max_output_tokens",
+        "draft_prompt_length",
         "draft_length",
         "max_passage_chars",
         "timeout_seconds",
@@ -706,10 +707,53 @@
         "draft_max_output_tokens": {
           "$ref": "#/definitions/posInt"
         },
+        "draft_prompt_length": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Reflection Draft length the on-device prompt asks for (ko: characters, en: words). Shorter than generation.sermon_min/max_chars: the small model has a 2048-token output budget.",
+          "required": [
+            "ko",
+            "en"
+          ],
+          "properties": {
+            "ko": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min",
+                "max"
+              ],
+              "properties": {
+                "min": {
+                  "$ref": "#/definitions/posInt"
+                },
+                "max": {
+                  "$ref": "#/definitions/posInt"
+                }
+              }
+            },
+            "en": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min",
+                "max"
+              ],
+              "properties": {
+                "min": {
+                  "$ref": "#/definitions/posInt"
+                },
+                "max": {
+                  "$ref": "#/definitions/posInt"
+                }
+              }
+            }
+          }
+        },
         "draft_length": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Accepted Reflection Draft body length with on-device AI (ko: characters, en: words). Wider than generation.sermon_min/max_chars and i18n.english_length_words because the small model cannot count; the prompt still asks for the normal range.",
+          "description": "Accepted Reflection Draft body length with on-device AI (ko: characters, en: words). Wider than draft_prompt_length because the small model cannot count.",
           "required": [
             "ko",
             "en"

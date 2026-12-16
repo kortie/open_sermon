@@ -2,20 +2,11 @@
 import { expect, test } from '@playwright/test';
 import en from '../../src/i18n/en.json' with { type: 'json' };
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
-import {
-  addLibraryItem,
-  createPersona,
-  deleteAllSermons,
-  fillAndSaveOutline,
-  retrieveIntoOutline,
-  selectWithChecks,
-  uploadSermon,
-  visibleTextHasNoInternalTerms,
-} from '../helpers/flow';
+import { addLibraryItem, createPersona, deleteAllSermons, fillAndSaveOutline, openAction, retrieveIntoOutline, selectWithChecks, uploadSermon, visibleTextHasNoInternalTerms } from '../helpers/flow';
 import { press, tap } from '../helpers/touch';
 import { choose, noHorizontalScroll, smallTargets } from '../helpers/ui';
 
-test('long press → Message Outline → write in a blank → save → reopen from the list', async ({ page }) => {
+test('long press → Message Outline (by its address) → write in a blank → save → reopen from the list', async ({ page }) => {
   await page.clock.install();
   await page.goto(`/#/read?ref=${encodeURIComponent('요 15')}`);
   await expect(page.getByTestId('chapter-title')).toHaveText('요한복음 15장', { timeout: 20_000 });
@@ -24,7 +15,10 @@ test('long press → Message Outline → write in a blank → save → reopen fr
   await tap(page, page.locator('[data-verse="2"]'));
   const texts = await Promise.all([1, 2].map((n) => page.locator(`[data-verse="${n}"] .verse__text`).textContent()));
   await page.clock.resume();
-  await page.getByTestId('action-outline').click();
+  await expect(page.getByTestId('action-ref')).toContainText('요 15:1–2');
+  // The outline is no longer offered from the selection; it still opens by its address.
+  await expect(page.getByTestId('action-outline')).toHaveCount(0);
+  await page.goto(`/#/outline?ref=${encodeURIComponent('JHN 15:1-2')}`);
 
   await expect(page.getByTestId('outline-editor')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-testid^="outline-section-"] h3')).toHaveText(Object.values(ko.outline.section));
@@ -61,7 +55,7 @@ test('selection → Search My Sermons → top results → into an outline; copyi
   await expect(page.getByTestId('retrieve-no-sermons')).toBeVisible({ timeout: 20_000 });
   await uploadSermon(page);
   await selectWithChecks(page, '요 15', [1, 2, 3, 5]);
-  await page.getByTestId('action-my_sermons').click();
+  await openAction(page, 'my_sermons');
   await expect(page.getByTestId('retrieve-ref')).toHaveText('요한복음 15:1–3, 5');
   const results = page.getByTestId('retrieve-result');
   await expect(results.first()).toBeVisible({ timeout: 20_000 });
@@ -102,16 +96,14 @@ test('selection → Light Remark → library filtered by verse; empty screen exp
   await noHorizontalScroll(page);
   expect(await smallTargets(page)).toEqual([]);
 
-  await selectWithChecks(page, '요 15', [5]);
-  await page.getByTestId('action-remark').click();
+  await page.goto(`/#/library?ref=${encodeURIComponent('JHN 15:5')}&kind=one_liner`);
   await expect(page.getByTestId('library-ref')).toContainText('요 15:5');
   await expect(page.getByTestId('library-kind').locator('[data-value="one_liner"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('library-item')).toHaveCount(1);
   await expect(page.getByTestId('library-item')).toContainText('가지는 붙어만');
   await expect(page.getByTestId('library-item')).toContainText('#열매');
 
-  await selectWithChecks(page, '요 15', [5]);
-  await page.getByTestId('action-illustrations').click();
+  await page.goto(`/#/library?ref=${encodeURIComponent('JHN 15:5')}&kind=example`);
   await expect(page.getByTestId('library-item')).toHaveCount(1);
   await expect(page.getByTestId('library-item')).toContainText(ko.library.match.chapter);
 

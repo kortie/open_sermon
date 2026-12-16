@@ -52,6 +52,15 @@ export const MIGRATIONS: readonly Migration[] = [
     const verses = db.createObjectStore('imported_verse', { keyPath: ['bible_id', 'book', 'chapter', 'verse'] });
     verses.createIndex('by_bible', 'bible_id');
   },
+  // v8: reading marks per chapter { book, chapter, counts: { [verse]: times marked }, updated_at }
+  // (plain: verse numbers only, no text; independent of the reading bible)
+  (db) => {
+    db.createObjectStore('reading_mark', { keyPath: ['book', 'chapter'] });
+  },
+  // v9: QT notes { id, ref, created_at, updated_at, ciphertext, iv } (questions and answers encrypted)
+  (db) => {
+    db.createObjectStore('qt_note', { keyPath: 'id' });
+  },
 ];
 
 export type StoreName =
@@ -69,7 +78,9 @@ export type StoreName =
   | 'provider_key'
   | 'gen_cache'
   | 'imported_bible'
-  | 'imported_verse';
+  | 'imported_verse'
+  | 'reading_mark'
+  | 'qt_note';
 
 /** Wrap an IDBRequest in a Promise. */
 export function req<T>(request: IDBRequest<T>): Promise<T> {

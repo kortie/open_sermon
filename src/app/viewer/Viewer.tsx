@@ -1,6 +1,6 @@
-// Bible viewer (DESIGN 3.1, 3.2; S12 layout). The top of the screen is a single toolbar row —
-// [book·chapter] [bible] [search] — so the first verse shows without scrolling. The book panel holds
-// the book/chapter picker and the reference input; the bible panel switches the reading bible.
+// Bible viewer (DESIGN 3.1, 3.2; S12 layout). The top of the screen is a single sticky toolbar row —
+// [book ▾] [chapter ▾] [bible ▾] [search] — so the first verse shows without scrolling.
+// Each ▾ opens its list inside the sticky toolbar, so it is on screen even after scrolling down.
 // The DB loads lazily after the first paint (DESIGN ch. 10). Text is rendered as React text nodes only (rule 9).
 import { useCallback, useState } from 'react';
 import { bookName, parseReference, type BookNo, type VerseRange } from '../../core/bible';
@@ -8,9 +8,8 @@ import { t, useLanguage } from '../../i18n';
 import { usePreferences } from '../preferences';
 import { useReader } from '../useBible';
 import { BibleSwitcher, useBibleLabel } from './BibleSwitcher';
-import { BookChapterPicker } from './BookChapterPicker';
 import { ChapterView } from './ChapterView';
-import { ReferenceForm } from './ReferenceForm';
+import { ReaderPicker, type PickerKind } from './ReaderPicker';
 import { SearchPanel } from './SearchPanel';
 import { useBackHandler } from '../back';
 
@@ -29,7 +28,7 @@ interface Props {
   initialQuery?: string;
 }
 
-type Panel = 'none' | 'book' | 'bible';
+type Panel = 'none' | PickerKind | 'bible';
 
 function initialPosition(ref: string | undefined): Position {
   const r = ref ? parseReference(ref) : null;
@@ -52,6 +51,13 @@ export function Viewer({ initialRef, initialQuery }: Props) {
     setPanel('none');
   }, []);
 
+  // A new book opens at chapter 1 and the chapter list opens next.
+  const pickBook = (book: BookNo) => {
+    if (book !== pos.book) setPos((p) => ({ book, chapter: 1, highlight: [], seq: p.seq + 1 }));
+    setTab('read');
+    setPanel('chapter');
+  };
+
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? 'none' : p));
   // Back key: close an open panel first, then the search tab opened from the reader (DESIGN ch. 8).
   useBackHandler(tab === 'search' && initialQuery === undefined, () => setTab('read'));
@@ -63,25 +69,35 @@ export function Viewer({ initialRef, initialQuery }: Props) {
         type="button"
         className="reader-bar__book"
         aria-expanded={panel === 'book'}
-        aria-controls="reader-book-panel"
+        aria-controls="reader-pop"
         onClick={() => toggle('book')}
-        data-testid="picker-toggle"
+        data-testid="picker-book"
       >
-        <span className="reader-bar__label">{t('viewer.chapter_heading', { book: bookName(pos.book, lang, 'long'), chapter: pos.chapter })}</span>
-        <span className="visually-hidden">{t('viewer.picker_open')}</span>
+        <span className="visually-hidden">{t('viewer.book_choose')}</span>
+        <span className="reader-bar__label">{bookName(pos.book, lang, 'long')}</span>
         <Chevron open={panel === 'book'} />
+      </button>
+      <button
+        type="button"
+        className="reader-bar__num"
+        aria-expanded={panel === 'chapter'}
+        aria-controls="reader-pop"
+        onClick={() => toggle('chapter')}
+        data-testid="picker-chapter"
+      >
+        <span className="visually-hidden">{t('viewer.chapter_choose')}</span>
+        <span className="reader-bar__label">{t('viewer.chapter_label', { n: pos.chapter })}</span>
       </button>
       <button
         type="button"
         className="reader-bar__bible"
         aria-expanded={panel === 'bible'}
-        aria-controls="reader-bible-panel"
+        aria-controls="reader-pop"
         onClick={() => toggle('bible')}
         data-testid="reader-bible-toggle"
       >
         <span className="visually-hidden">{t('viewer.bible_choose')}</span>
         <span className="reader-bar__label">{bibleLabel}</span>
-        <Chevron open={panel === 'bible'} />
       </button>
       <button
         type="button"
@@ -122,14 +138,6 @@ export function Viewer({ initialRef, initialQuery }: Props) {
     const { repo } = load;
     body = (
       <>
-        {panel === 'book' && (
-          <div id="reader-book-panel" className="reader-panel">
-            <ReferenceForm repo={repo} bible={bible} lang={lang} onGo={goTo} />
-            <div className="picker__panel" data-testid="picker-panel">
-              <BookChapterPicker key={`${pos.book}:${pos.chapter}`} repo={repo} bible={bible} lang={lang} book={pos.book} chapter={pos.chapter} onGo={goTo} />
-            </div>
-          </div>
-        )}
         {tab === 'read' ? (
           <ChapterView repo={repo} bible={bible} lang={lang} pos={pos} onGo={goTo} />
         ) : (
@@ -139,14 +147,37 @@ export function Viewer({ initialRef, initialQuery }: Props) {
     );
   }
 
+  let pop = null;
+  if (panel === 'bible') pop = <BibleSwitcher current={bible} onDone={() => setPanel('none')} />;
+  else if (panel !== 'none' && load.state === 'ready')
+    pop = (
+      <div className="picker__panel" data-testid="picker-panel">
+        <ReaderPicker
+          kind={panel}
+          repo={load.repo}
+          bible={bible}
+          lang={lang}
+          book={pos.book}
+          chapter={pos.chapter}
+          onBook={pickBook}
+          onChapter={(c) => goTo(pos.book, c)}
+        />
+      </div>
+    );
+
   return (
     <div className="viewer" data-testid="viewer">
-      {toolbar}
-      {panel === 'bible' && (
-        <div id="reader-bible-panel" className="reader-panel">
-          <BibleSwitcher current={bible} onDone={() => setPanel('none')} />
-        </div>
-      )}
+      <div className="reader-top">
+        {toolbar}
+        {pop && (
+          <>
+            <button type="button" className="reader-pop__backdrop" tabIndex={-1} aria-label={t('viewer.picker_close')} onClick={() => setPanel('none')} data-testid="picker-backdrop" />
+            <div id="reader-pop" className="reader-pop">
+              {pop}
+            </div>
+          </>
+        )}
+      </div>
       {body}
     </div>
   );

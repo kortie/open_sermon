@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exportBackup, checkBackupPassword, collectPayload, backupFileName, countProviderKeys } from '../../../src/core/backup/export';
 import { BackupError, fromBase64, parseEnvelope, parsePayload, toBase64, MAX_ITERATIONS } from '../../../src/core/backup/format';
-import { importBackup, inspectBackup, openBackup } from '../../../src/core/backup/import';
+import { importBackup, inspectBackup, mergeReading, openBackup } from '../../../src/core/backup/import';
 import { deriveBackupKey, PBKDF2_ITERATIONS, passwordLength } from '../../../src/core/backup/kdf';
 import { saveLibraryItem } from '../../../src/core/compose/library';
 import { openOutline, saveOutline } from '../../../src/core/compose/outline';
@@ -17,6 +17,9 @@ import { MIGRATIONS, openDb, req, withTransaction, type Migration } from '../../
 import { getActivePersona, listPersonas, savePersona, setActivePersona } from '../../../src/core/store/persona';
 import { listSermons } from '../../../src/core/store/sermon';
 import { getAllSettings, setSettings } from '../../../src/core/store/settings';
+import { getChapterReading, listReading, markVersesRead } from '../../../src/core/store/reading';
+import { listQtNotes, newQtNote, openQtNote, saveQtNote } from '../../../src/core/meditation/note';
+import { listQtNoteRecords } from '../../../src/core/store/qtNote';
 import { decryptText, encrypt } from '../../../src/core/vault/cipher';
 import { getOrCreateDeviceKey } from '../../../src/core/vault/crypto-key';
 
@@ -361,7 +364,7 @@ describe('round trip to another device', () => {
     const a = await device();
     await seed(a);
     const p = await collectPayload({ db: a.db, deviceKey: a.key });
-    expect(Object.keys(p.stores).sort()).toEqual(['consent_log', 'library_item', 'outline', 'persona', 'sermon_body', 'sermon_chunk', 'sermon_meta', 'settings', 'style_profile']);
+    expect(Object.keys(p.stores).sort()).toEqual(['consent_log', 'library_item', 'outline', 'persona', 'qt_note', 'reading_mark', 'sermon_body', 'sermon_chunk', 'sermon_meta', 'settings', 'style_profile']);
     expect(p.stores.settings.map((s) => s.key).sort()).toEqual(['bible_id', 'bible_user_chosen', 'persona_id', 'ui_language']);
   });
 
@@ -735,5 +738,102 @@ describe('style profiles', () => {
     const b = await device();
     await importBackup(await exported(a), PW, { db: b.db, deviceKey: b.key });
     expect(await computeSourceHash(await listSermons(b.db))).toBe(hashA);
+  });
+});
+
+describe('reading marks', () => {
+  it('travel in the backup and come back on another device', async () => {
+    const a = await device();
+    await markVersesRead(43, 3, [16, 17], a.db, () => 10);
+    await markVersesRead(43, 3, [16], a.db, () => 11);
+    await markVersesRead(19, 23, [1], a.db, () => 12);
+    const payload = await collectPayload({ db: a.db, deviceKey: a.key });
+    expect(payload.stores.reading_mark).toHaveLength(2);
+    const blob = await exported(a);
+
+    const b = await device();
+    const report = await importBackup(blob, PW, { db: b.db, deviceKey: b.key });
+    expect(report.written.reading_mark).toBe(2);
+    expect((await getChapterReading(43, 3, b.db))?.counts).toEqual({ '16': 2, '17': 1 });
+    expect(await listReading(b.db)).toHaveLength(2);
+  });
+
+  it('skip merges per verse with the larger count; overwrite takes the backup record', async () => {
+    const a = await device();
+    await markVersesRead(43, 3, [16, 17], a.db, () => 10);
+    const blob = await exported(a);
+    const b = await device();
+    await markVersesRead(43, 3, [16, 16, 16], b.db, () => 20);
+    await markVersesRead(43, 3, [1], b.db, () => 21);
+
+    await importBackup(blob, PW, { db: b.db, deviceKey: b.key });
+    expect((await getChapterReading(43, 3, b.db))?.counts).toEqual({ '1': 1, '16': 1, '17': 1 });
+    // Restoring the same backup again does not add up.
+    await importBackup(blob, PW, { db: b.db, deviceKey: b.key });
+    expect((await getChapterReading(43, 3, b.db))?.counts).toEqual({ '1': 1, '16': 1, '17': 1 });
+
+    await importBackup(blob, PW, { db: b.db, deviceKey: b.key, onConflict: 'overwrite' });
+    expect((await getChapterReading(43, 3, b.db))?.counts).toEqual({ '16': 1, '17': 1 });
+  });
+
+  it('mergeReading keeps the larger count per verse', () => {
+    const mine = { book: 1, chapter: 1, counts: { '1': 3, '2': 1 }, updated_at: 5 };
+    const theirs = { book: 1, chapter: 1, counts: { '2': 2, '3': 1 }, updated_at: 9 };
+    expect(mergeReading(mine, theirs, 'skip')).toEqual({ book: 1, chapter: 1, counts: { '1': 3, '2': 2, '3': 1 }, updated_at: 9 });
+    expect(mergeReading(mine, theirs, 'overwrite').counts).toEqual(theirs.counts);
+    expect(mergeReading(undefined, theirs, 'skip').counts).toEqual(theirs.counts);
+  });
+
+  it('a backup without reading marks still opens; malformed marks are CORRUPTED', () => {
+    const base = { sermon_meta: [], sermon_body: [], sermon_chunk: [], style_profile: [], persona: [], library_item: [], outline: [], settings: [], consent_log: [] };
+    expect(() => parsePayload(JSON.stringify({ version: 1, stores: base }))).not.toThrow();
+    const bad = (counts: unknown) => JSON.stringify({ version: 1, stores: { ...base, reading_mark: [{ book: 1, chapter: 1, counts, updated_at: 1 }] } });
+    expect(() => parsePayload(bad({ '3': 1 }))).not.toThrow();
+    for (const counts of [{ '0': 1 }, { a: 1 }, { '3': 0 }, { '3': '1' }, null])
+      expect(() => parsePayload(bad(counts)), JSON.stringify(counts)).toThrow(BackupError);
+  });
+});
+
+describe('QT notes', () => {
+  const note = (id: string, answer: string) => ({ ...newQtNote('JHN 3:16', ['Q1', 'Q2', 'Q3'], 5), id, answers: [answer, '', ''], note: '기도' });
+
+  it('travel decrypted inside the backup and are re-encrypted with the other device key', async () => {
+    const a = await device();
+    await saveQtNote(note('n1', `사랑 ${SECRET}`), { db: a.db, key: a.key, now: 7 });
+    const payload = await collectPayload({ db: a.db, deviceKey: a.key });
+    expect(payload.stores.qt_note).toHaveLength(1);
+    expect(JSON.parse(payload.stores.qt_note![0]!.body).answers[0]).toBe(`사랑 ${SECRET}`);
+    const blob = await exported(a);
+
+    const b = await device();
+    const report = await importBackup(blob, PW, { db: b.db, deviceKey: b.key });
+    expect(report.written.qt_note).toBe(1);
+    const got = await openQtNote('n1', { db: b.db, key: b.key });
+    expect(got).toMatchObject({ ref: 'JHN 3:16', questions: ['Q1', 'Q2', 'Q3'], note: '기도', updated_at: 7 });
+    expect(got?.answers[0]).toBe(`사랑 ${SECRET}`);
+    const raw = await listQtNoteRecords(b.db);
+    expect(JSON.stringify(raw)).not.toContain(SECRET);
+    // A's key cannot open B's copy.
+    await expect(decryptText(raw[0]!.ciphertext, raw[0]!.iv, a.key)).rejects.toThrow();
+  });
+
+  it('same id: skip keeps the note on this device, overwrite takes the backup', async () => {
+    const a = await device();
+    await saveQtNote(note('n1', '백업 쪽'), { db: a.db, key: a.key });
+    const blob = await exported(a);
+    const b = await device();
+    await saveQtNote(note('n1', '이 기기 쪽'), { db: b.db, key: b.key });
+    const skipped = await importBackup(blob, PW, { db: b.db, deviceKey: b.key });
+    expect(skipped.written.qt_note).toBe(0);
+    expect((await listQtNotes({ db: b.db, key: b.key }))[0]?.answers[0]).toBe('이 기기 쪽');
+    await importBackup(blob, PW, { db: b.db, deviceKey: b.key, onConflict: 'overwrite' });
+    expect((await listQtNotes({ db: b.db, key: b.key }))[0]?.answers[0]).toBe('백업 쪽');
+  });
+
+  it('malformed notes are CORRUPTED', () => {
+    const base = { sermon_meta: [], sermon_body: [], sermon_chunk: [], style_profile: [], persona: [], library_item: [], outline: [], settings: [], consent_log: [] };
+    const ok = { id: 'n', ref: 'JHN 3:16', created_at: 1, updated_at: 1, body: '{}' };
+    expect(() => parsePayload(JSON.stringify({ version: 1, stores: { ...base, qt_note: [ok] } }))).not.toThrow();
+    expect(() => parsePayload(JSON.stringify({ version: 1, stores: { ...base, qt_note: [{ ...ok, body: 3 }] } }))).toThrow(BackupError);
   });
 });

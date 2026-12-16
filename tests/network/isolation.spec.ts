@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
 import { blockExternalRequests, waitForServiceWorker } from '../helpers/network';
 import { press, tap } from '../helpers/touch';
-import { nav, openBookPanel } from '../helpers/menu';
+import { nav, pickPassage } from '../helpers/menu';
 
 // CLAUDE.md rule 2 / DESIGN 10장: no request leaves the app origin outside generation features.
 test('loading the shell makes zero requests outside the app origin', async ({ page, baseURL }) => {
@@ -18,9 +18,7 @@ test('viewer and search make zero requests outside the app origin', async ({ pag
   const external = await blockExternalRequests(page, new URL(baseURL!).origin);
   await page.goto('/#/read');
   await expect(page.getByTestId('viewer')).toBeVisible({ timeout: 20_000 });
-  await openBookPanel(page);
-  await page.getByTestId('ref-input').fill('요 3:16');
-  await page.getByTestId('ref-go').click();
+  await pickPassage(page, 43, 3);
   await page.getByRole('button', { name: ko.viewer.tab_search }).click();
   await page.getByTestId('search-input').fill('사랑');
   await page.getByTestId('search-go').click();
@@ -36,11 +34,8 @@ test('after install, chapter lookup and search work offline after a reload', asy
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('viewer')).toBeVisible({ timeout: 20_000 });
-  await openBookPanel(page);
-  await page.getByTestId('ref-input').fill('롬 8:28');
-  await page.getByTestId('ref-go').click();
+  await pickPassage(page, 45, 8);
   await expect(page.getByTestId('chapter-title')).toHaveText('로마서 8장');
-  await expect(page.locator('[data-verse="28"]')).toHaveClass(/verse--highlight/);
   await page.getByRole('button', { name: ko.viewer.tab_search }).click();
   await page.getByTestId('search-input').fill('믿음');
   await page.getByTestId('search-go').click();
@@ -68,19 +63,16 @@ test('wizard, home and settings make zero requests outside the app origin', asyn
   expect(external).toEqual([]);
 });
 
-test('selection, copy and local stats make zero requests outside the app origin', async ({ page, baseURL }) => {
+test('selection, the action panel and local stats make zero requests outside the app origin', async ({ page, baseURL }) => {
   const external = await blockExternalRequests(page, new URL(baseURL!).origin);
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => undefined } });
-  });
   await page.clock.install();
   await page.goto('/#/read');
   await expect(page.getByTestId('viewer')).toBeVisible({ timeout: 20_000 });
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await press(page, page.locator('[data-verse="3"]'), 500);
+  await expect(page.getByTestId('action-panel')).toBeVisible();
+  await page.getByTestId('action-more').click();
   await tap(page, page.locator('[data-verse="4"]'));
-  await page.getByTestId('action-copy').click();
-  await expect(page.getByTestId('action-status')).toBeVisible();
   await page.getByTestId('action-clear-all').click();
   await page.getByTestId('check-5').click();
   // The menu button is hidden while the action bar is open (S12): clear the selection first.

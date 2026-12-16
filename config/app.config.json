@@ -34,8 +34,8 @@
       "niv"
     ],
     "english_length_words": {
-      "sermon_min": 550,
-      "sermon_max": 750
+      "sermon_min": 1000,
+      "sermon_max": 1600
     }
   },
   "ui": {
@@ -154,12 +154,12 @@
     "image_pdf_min_chars_per_page": 30
   },
   "generation": {
-    "sermon_target_chars": 1000,
-    "sermon_min_chars": 800,
-    "sermon_max_chars": 1200,
+    "sermon_target_chars": 2000,
+    "sermon_min_chars": 1500,
+    "sermon_max_chars": 2500,
     "timeout_seconds": 60,
     "max_retries_validation": 1,
-    "max_output_tokens": 4096,
+    "max_output_tokens": 8192,
     "style_profile_max_input_chars": 40000,
     "style_profile_max_output_tokens": 1024,
     "humor_forbidden_topics": {
@@ -347,6 +347,16 @@
     },
     "max_output_tokens": 1024,
     "draft_max_output_tokens": 2048,
+    "draft_prompt_length": {
+      "ko": {
+        "min": 800,
+        "max": 1200
+      },
+      "en": {
+        "min": 550,
+        "max": 750
+      }
+    },
     "draft_length": {
       "ko": {
         "min": 600,

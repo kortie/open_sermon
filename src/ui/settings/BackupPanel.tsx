@@ -372,6 +372,16 @@ function ImportForm() {
             })}
           </p>
           {report.written.imported_bible > 0 && <p className="card__muted">{t('backup.import_bibles', { n: report.written.imported_bible })}</p>}
+          {report.written.reading_mark > 0 && (
+            <p className="card__muted" data-testid="backup-import-reading">
+              {t('backup.import_reading', { n: report.written.reading_mark })}
+            </p>
+          )}
+          {report.written.qt_note > 0 && (
+            <p className="card__muted" data-testid="backup-import-qt-note">
+              {t('backup.import_qt_note', { n: report.written.qt_note })}
+            </p>
+          )}
           {report.skipped > 0 && <p className="card__muted">{t('backup.import_skipped', { n: report.skipped })}</p>}
           {report.duplicateSermons > 0 && <p className="card__muted">{t('backup.import_duplicates', { n: report.duplicateSermons })}</p>}
           {report.profilesInvalidated && <p className="card__muted">{t('backup.import_profiles')}</p>}

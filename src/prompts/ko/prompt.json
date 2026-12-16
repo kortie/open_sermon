@@ -13,6 +13,7 @@
       "- 전통 경향: {denomination} 전통의 강조점을 참고하되 교리를 단정하지 않는다",
       "- 강조점: {emphasis}",
       "- 설교 방식: {style} / 말투: {tone} / 대상: {audience}",
+      "- 부르는 말: 말씀 나눔 초안 본문의 첫 문장은 \"{greeting},\" 하고 부르며 시작한다. 다른 부르는 말로 바꾸지 않는다",
       "- 분량: 약 {length}자"
     ],
     "list_separator": ", ",
@@ -47,6 +48,12 @@
       "small_group": "소그룹",
       "young_adult": "청년",
       "adult": "장년"
+    },
+    "greeting": {
+      "individual": "사랑하는 형제자매님",
+      "small_group": "사랑하는 우리 소그룹분들",
+      "young_adult": "사랑하는 청년 여러분",
+      "adult": "사랑하는 성도 여러분"
     }
   },
   "excerpt_intro": "아래는 사용자가 쓴 설교의 일부입니다. 말투와 구성만 참고하고 문장을 옮기지 마십시오.",

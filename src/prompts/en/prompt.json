@@ -13,6 +13,7 @@
       "- Tradition tendency: draw on the emphases of the {denomination} tradition without declaring doctrine",
       "- Emphases: {emphasis}",
       "- Approach: {style} / Tone: {tone} / Audience: {audience}",
+      "- Greeting: the first sentence of the message draft body opens with \"{greeting},\" to address the listeners. Do not swap in another greeting",
       "- Length: about {length} words"
     ],
     "list_separator": ", ",
@@ -47,6 +48,12 @@
       "small_group": "a small group",
       "young_adult": "young adults",
       "adult": "adults"
+    },
+    "greeting": {
+      "individual": "Dear friend",
+      "small_group": "Dear friends of our small group",
+      "young_adult": "Dear young friends",
+      "adult": "Dear brothers and sisters"
     }
   },
   "excerpt_intro": "Below are parts of sermons the user wrote. Use them only for tone and structure; do not copy their sentences.",

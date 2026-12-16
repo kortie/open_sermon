@@ -2,7 +2,7 @@
 // Every non-app request is recorded and blocked.
 import { expect, test } from '@playwright/test';
 import { blockExternalRequests } from '../helpers/network';
-import { nav, openBookPanel } from '../helpers/menu';
+import { nav, pickPassage } from '../helpers/menu';
 
 test('walking steps 1–6 and skipping makes 0 external requests; independent features work', async ({ page, baseURL }) => {
   const external = await blockExternalRequests(page, new URL(baseURL!).origin);
@@ -20,9 +20,7 @@ test('walking steps 1–6 and skipping makes 0 external requests; independent fe
   await page.goto('/#/settings?section=connection');
   await expect(page.getByTestId('connection-none')).toBeVisible();
   await nav(page, 'read');
-  await openBookPanel(page);
-  await page.getByTestId('ref-input').fill('요 3:16');
-  await page.getByTestId('ref-go').click();
+  await pickPassage(page, 43, 3);
   await expect(page.getByTestId('chapter-title')).toHaveText('요한복음 3장');
   expect(external).toEqual([]);
 });

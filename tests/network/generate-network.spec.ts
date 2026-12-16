@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import appConfig from '../../config/app.config.json' with { type: 'json' };
-import { selectWithChecks } from '../helpers/flow';
+import { openAction, selectWithChecks } from '../helpers/flow';
 import { connectThroughWizard, mockProvider, modelReply, OK, PROVIDER_ORIGIN, queue } from '../helpers/provider';
 
 // A service worker that takes control mid-test makes WebKit skip context.route for cross-origin
@@ -32,7 +32,7 @@ test('generation sends requests to the verified provider endpoint only', async (
 
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', [1, 2, 3, 4, 5]);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-panel')).toBeVisible({ timeout: 20_000 });
 

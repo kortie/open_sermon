@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import appConfig from '../../config/app.config.json' with { type: 'json' };
 import en from '../../src/i18n/en.json' with { type: 'json' };
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
-import { selectWithChecks, uploadSermon, visibleTextHasNoInternalTerms } from '../helpers/flow';
+import { openAction, selectWithChecks, uploadSermon, visibleTextHasNoInternalTerms } from '../helpers/flow';
 import { blockExternalRequests } from '../helpers/network';
 import { connectThroughWizard, mockProvider, modelReply, OK, queue } from '../helpers/provider';
 import { noHorizontalScroll, smallTargets } from '../helpers/ui';
@@ -19,11 +19,11 @@ const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtur
 const PASSAGE = [1, 2, 3, 4, 5];
 const userMessage = (body: string) => (JSON.parse(body) as { messages: { content: string }[] }).messages[0]!.content;
 
-test('selection → everyday examples → transfer notice → result with AI notice and working verse links', async ({ page, context }) => {
+test('selection → Reflection Draft → transfer notice → result with AI notice and working verse links', async ({ page, context }) => {
   const posts = await mockProvider(context, queue(OK, modelReply(fixture('ok-ko'))));
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
 
   await expect(page.getByTestId('generate-notice')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('generate-notice-body')).toHaveText(ko.generate.notice_body.replace('{provider}', ko.llm.provider_name.anthropic));
@@ -75,7 +75,7 @@ test('XSS reply: <script> and <img onerror> are shown as text and never run', as
   await mockProvider(context, queue(OK, modelReply(fixture('xss'))));
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-remark').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-title')).toHaveText('<script>window.__xss=1</script>', { timeout: 20_000 });
   await expect(page.getByTestId('result-example').first()).toContainText('<img src=x onerror="window.__xss=1">');
@@ -83,14 +83,14 @@ test('XSS reply: <script> and <img onerror> are shown as text and never run', as
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 });
 
-test('no key: light remark opens the library and makes 0 external requests', async ({ page, baseURL }) => {
+test('the selection panel no longer offers everyday examples (draft, QT note, my sermons only)', async ({ page, baseURL }) => {
   const external = await blockExternalRequests(page, new URL(baseURL!).origin);
   await page.goto('/');
   await page.getByTestId('wizard-skip').click();
   await selectWithChecks(page, '요 15', [5]);
-  await page.getByTestId('action-remark').click();
-  await expect(page.getByTestId('library')).toBeVisible({ timeout: 20_000 });
-  expect(page.url()).toContain('#/library');
+  await page.getByTestId('action-more').click();
+  await expect(page.getByTestId('action-panel').getByRole('button')).toHaveText([ko.selection.action.draft, ko.selection.action.qt_note, ko.selection.action.my_sermons]);
+  await expect(page.getByTestId('action-illustrations')).toHaveCount(0);
   expect(external).toEqual([]);
 });
 
@@ -98,7 +98,7 @@ test('English UI + KJV: English result, KJV quote', async ({ page, context }) =>
   const posts = await mockProvider(context, queue(OK, modelReply(fixture('ok-en'))));
   await connectThroughWizard(page, { lang: 'en' });
   await selectWithChecks(page, 'John 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await expect(page.getByTestId('generate-notice-body')).toHaveText(en.generate.notice_body.replace('{provider}', en.llm.provider_name.anthropic), { timeout: 20_000 });
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-notice-top')).toHaveText(en.result.ai_notice, { timeout: 20_000 });
@@ -112,7 +112,7 @@ test('Korean UI + KJV: Korean explanation, KJV quote', async ({ page, context })
   const posts = await mockProvider(context, queue(OK, modelReply(fixture('ok-ko'))));
   await connectThroughWizard(page, { bible: 'kjv' });
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-notice-top')).toHaveText(ko.result.ai_notice, { timeout: 20_000 });
   await expect(page.getByTestId('result-quote').first()).toContainText(ko.result.quote.replace('{bible}', ko.bible.kjv));
@@ -123,10 +123,10 @@ test('Korean UI + KJV: Korean explanation, KJV quote', async ({ page, context })
 });
 
 test('two failed replies: no model text shown; outline and library instead; exactly 2 generation requests', async ({ page, context }) => {
-  const posts = await mockProvider(context, queue(OK, modelReply(fixture('ko-799')), modelReply(fixture('ko-1201')), modelReply(fixture('ok-ko'))));
+  const posts = await mockProvider(context, queue(OK, modelReply(fixture('ko-1499')), modelReply(fixture('ko-2501')), modelReply(fixture('ok-ko'))));
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('fallback')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('fallback-reason')).toHaveText(ko.fallback.validation);
@@ -141,7 +141,7 @@ test('401 during generation: cause message, outline and library; one request', a
   const posts = await mockProvider(context, queue(OK, { status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid' } } }));
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-remark').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('fallback-reason')).toHaveText(ko.llm.error.auth, { timeout: 20_000 });
   await expect(page.getByTestId('fallback-outline')).toBeVisible();
@@ -153,7 +153,7 @@ test('with transfer consent the excerpts go along; turning the notice off sends 
   await uploadSermon(page);
   await connectThroughWizard(page, { consent: true });
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await expect(page.getByTestId('generate-notice-body')).toHaveText(ko.generate.notice_body_excerpts.replace('{provider}', ko.llm.provider_name.anthropic), { timeout: 20_000 });
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('result-panel')).toBeVisible({ timeout: 20_000 });
@@ -164,7 +164,7 @@ test('with transfer consent the excerpts go along; turning the notice off sends 
   await page.getByTestId('connection-transfer-notice').click();
   await expect(page.getByTestId('connection-transfer-notice')).toHaveAttribute('aria-checked', 'false');
   await selectWithChecks(page, 'John 15', PASSAGE);
-  await page.getByTestId('action-remark').click();
+  await openAction(page, 'draft');
   // Same passage and keywords as before: served from the encrypted cache, no request, no notice.
   await expect(page.getByTestId('result-panel')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('generate-notice')).toHaveCount(0);
@@ -187,7 +187,7 @@ test('a slow request can be cancelled and the screen stays usable', async ({ pag
   });
   await connectThroughWizard(page);
   await selectWithChecks(page, '요 15', PASSAGE);
-  await page.getByTestId('action-illustrations').click();
+  await openAction(page, 'draft');
   await page.getByTestId('generate-send').click();
   await expect(page.getByTestId('generate-sending')).toBeVisible();
   await page.getByTestId('generate-cancel').click();

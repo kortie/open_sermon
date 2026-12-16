@@ -1,20 +1,28 @@
-// S12 layout helpers: the menu opens from the floating button; the reference input sits in the
-// reader's book panel.
+// Layout helpers: the menu opens from the floating button; the reader toolbar has book / chapter
+// dropdowns.
 import { expect, type Page } from '@playwright/test';
 
 /** Open the side menu and go to a menu item (home, read, sermons, settings, about). */
-export async function nav(page: Page, name: 'home' | 'read' | 'sermons' | 'settings' | 'about') {
+export async function nav(page: Page, name: 'home' | 'read' | 'reading' | 'qt-notes' | 'sermons' | 'settings' | 'about') {
   await page.getByTestId('menu-open').click();
   await page.getByTestId(`nav-${name}`).click();
   await expect(page.getByTestId('menu')).toHaveCount(0);
 }
 
-/** Make sure the reader's book panel (picker + reference input) is open. */
-export async function openBookPanel(page: Page) {
-  const toggle = page.getByTestId('picker-toggle');
-  await expect(toggle).toBeVisible({ timeout: 20_000 });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(page.getByTestId('ref-input')).toBeVisible();
+/** Open a passage in the reader by its URL (e.g. "요 3:16", "창 50"). */
+export async function goRef(page: Page, ref: string) {
+  await page.goto(`/#/read?ref=${encodeURIComponent(ref)}`);
+  await expect(page.getByTestId('chapter-title')).toBeVisible({ timeout: 20_000 });
+}
+
+/** Choose book → chapter with the reader toolbar's dropdowns (there is no verse list). */
+export async function pickPassage(page: Page, book: number, chapter: number) {
+  await expect(page.getByTestId('picker-book')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('picker-book').click();
+  await page.getByTestId(`pick-book-${book}`).click();
+  // Choosing a book opens the chapter list.
+  await page.getByTestId(`pick-chapter-${chapter}`).click();
+  await expect(page.getByTestId('picker-panel')).toHaveCount(0);
 }
 
 /** Choose the reading bible in the reader's toolbar. */

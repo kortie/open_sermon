@@ -63,15 +63,15 @@ describe('buildPrompt', () => {
     expect(ko.system).toContain('한국어');
     expect(en.system).toContain('Write everything in English');
     expect(en.user).toContain('[Data: Passage]');
-    expect(en.user).toContain('550–750 words');
-    expect(ko.user).toContain('800~1200자');
+    expect(en.user).toContain('1000–1600 words');
+    expect(ko.user).toContain('1500~2500자');
   });
 
   it('the retry note lists the reasons once each', () => {
-    const p = buildPrompt({ ...base, retryIssues: [{ kind: 'copy', sourceId: 'c1' }, { kind: 'length', actual: 10, min: 800, max: 1200, unit: 'chars' }, { kind: 'verse_missing', index: 0 }] });
+    const p = buildPrompt({ ...base, retryIssues: [{ kind: 'copy', sourceId: 'c1' }, { kind: 'length', actual: 10, min: 1500, max: 2500, unit: 'chars' }, { kind: 'verse_missing', index: 0 }] });
     expect(p.user.indexOf('[다시 쓰기]')).toBeGreaterThan(p.user.indexOf('[출력 형식]'));
     expect(p.user).toContain('참고 발췌의 문장을 그대로 옮겼습니다.');
-    expect(p.user).toContain('800~1200자 범위');
+    expect(p.user).toContain('1500~2500자 범위');
   });
 
   it('a null persona uses the default persona', () => {
@@ -92,8 +92,16 @@ describe('persona block', () => {
   it('tradition tendency wording, phrases for every code in both languages', () => {
     expect(buildPersonaBlock(persona, 'ko')).toContain('감리교 전통의 강조점을 참고하되 교리를 단정하지 않는다');
     expect(buildPersonaBlock(persona, 'ko')).toContain('은혜, 공동체');
-    expect(buildPersonaBlock(persona, 'ko')).toContain('약 1000자');
-    expect(buildPersonaBlock(persona, 'en')).toContain('about 650 words');
+    expect(buildPersonaBlock(persona, 'ko')).toContain('약 2000자');
+    expect(buildPersonaBlock(persona, 'en')).toContain('about 1300 words');
+    // On-device drafts pass their own, shorter target.
+    expect(buildPersonaBlock(persona, 'ko', '1000')).toContain('약 1000자');
+  });
+
+  it('the draft opens with the greeting of the persona audience', () => {
+    expect(buildPersonaBlock({ ...persona, audience: 'small_group' }, 'ko')).toContain('"사랑하는 우리 소그룹분들,"');
+    expect(buildPersonaBlock({ ...persona, audience: 'young_adult' }, 'ko')).toContain('"사랑하는 청년 여러분,"');
+    expect(buildPersonaBlock({ ...persona, audience: 'adult' }, 'en')).toContain('"Dear brothers and sisters,"');
     for (const lang of ['ko', 'en'] as const)
       for (const [field, codes] of Object.entries(PERSONA_OPTIONS)) {
         if (field === 'length') continue;

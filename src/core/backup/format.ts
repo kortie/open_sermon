@@ -204,6 +204,18 @@ export interface BackupStores {
   provider_key?: PlainProviderKey[];
   imported_bible?: Record<string, unknown>[];
   imported_verse?: Record<string, unknown>[];
+  /** Reading marks per chapter (absent in backups made before reading marks existed). */
+  reading_mark?: { book: number; chapter: number; counts: Record<string, number>; updated_at: number }[];
+  /** QT notes with the decrypted body (the JSON text made by core/meditation); absent in older backups. */
+  qt_note?: PlainQtNote[];
+}
+
+export interface PlainQtNote {
+  id: string;
+  ref: string;
+  created_at: number;
+  updated_at: number;
+  body: string;
 }
 
 export interface BackupPayload {
@@ -234,10 +246,17 @@ const CHECKS: Record<keyof BackupStores, Check> = {
   provider_key: (r) => isStr(r.provider) && isStr(r.key) && isStr(r.key_last4) && isNum(r.created_at),
   imported_bible: (r) => isStr(r.id),
   imported_verse: (r) => isStr(r.bible_id),
+  reading_mark: (r) =>
+    isNum(r.book) &&
+    isNum(r.chapter) &&
+    isNum(r.updated_at) &&
+    isObject(r.counts) &&
+    Object.entries(r.counts).every(([v, n]) => /^[1-9]\d*$/.test(v) && isNum(n) && n > 0),
+  qt_note: (r) => isStr(r.id) && isStr(r.ref) && isNum(r.created_at) && isNum(r.updated_at) && isStr(r.body),
 };
 
 const REQUIRED: (keyof BackupStores)[] = ['sermon_meta', 'sermon_body', 'sermon_chunk', 'style_profile', 'persona', 'library_item', 'outline', 'settings', 'consent_log'];
-const OPTIONAL: (keyof BackupStores)[] = ['provider_key', 'imported_bible', 'imported_verse'];
+const OPTIONAL: (keyof BackupStores)[] = ['provider_key', 'imported_bible', 'imported_verse', 'reading_mark', 'qt_note'];
 
 /** Check the decrypted payload shape; anything unexpected is CORRUPTED. */
 export function parsePayload(text: string): BackupPayload {

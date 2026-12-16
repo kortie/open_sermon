@@ -4,7 +4,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import appConfig from '../../config/app.config.json' with { type: 'json' };
 import ko from '../../src/i18n/ko.json' with { type: 'json' };
-import { selectWithChecks } from '../helpers/flow';
+import { openAction, selectWithChecks } from '../helpers/flow';
 import { DUMP_IDB } from '../helpers/provider';
 import { noHorizontalScroll, smallTargets } from '../helpers/ui';
 
@@ -66,7 +66,7 @@ test('Gemini is the default: guide, one GET key check with the key in a header o
   await expect(page.getByTestId('home')).toBeVisible();
 
   await selectWithChecks(page, '요 15', [1, 2]);
-  await page.getByTestId('action-draft').click();
+  await openAction(page, 'draft');
   await expect(page.getByTestId('generate-notice')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('generate-notice-gemini')).toHaveText(ko.generate.notice_gemini);
   expect(calls).toHaveLength(1);

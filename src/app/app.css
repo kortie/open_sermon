@@ -10,6 +10,7 @@
   --color-line: #d8d2c6;
   --color-highlight: #f3e2b8;
   --color-selected: #dbe7f7;
+  --color-read: #f5efe1;
   --color-error: #a3261b;
   --color-focus: #2a5db0;
   --max-width: 480px;
@@ -28,6 +29,7 @@
     --color-line: #4a463e;
     --color-highlight: #5a4a2a;
     --color-selected: #2b3d58;
+    --color-read: #2a2722;
     --color-error: #ff8a7a;
     --color-focus: #8ab4ff;
   }
@@ -177,25 +179,53 @@ body:has(.action-bar) .menu-fab {
 }
 
 /* ── Reader toolbar: one row at the top (S12) */
-.reader-bar {
+.reader-top {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  gap: 0.375rem;
   margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+}
+
+.reader-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
   padding: calc(0.5rem + env(safe-area-inset-top)) var(--gutter) 0.5rem;
   border-bottom: 1px solid var(--color-line);
   background: var(--color-bg);
 }
 
+/* Book / chapter / verse / bible lists open here, inside the sticky top, so they stay on screen. */
+.reader-pop {
+  position: relative;
+  z-index: 2;
+  max-height: calc(100dvh - 9rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gutter) 0.5rem;
+  background: var(--color-bg);
+  box-shadow: 0 6px 10px rgb(0 0 0 / 15%);
+}
+
+.reader-pop__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: rgb(0 0 0 / 25%);
+}
+
 .reader-bar button {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.125rem;
   min-width: 44px;
   min-height: 44px;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.375rem;
   border: 1px solid var(--color-line);
   border-radius: 0.5rem;
   background: var(--color-surface);
@@ -206,14 +236,18 @@ body:has(.action-bar) .menu-fab {
 }
 
 .reader-bar__book {
-  flex: 1 1 auto;
+  flex: 1 1 5rem;
   min-width: 0;
+}
+
+.reader-bar__num {
+  flex: 0 0 auto;
 }
 
 .reader-bar__bible {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 45%;
+  max-width: 30%;
 }
 
 .reader-bar__label {
@@ -241,10 +275,6 @@ body:has(.action-bar) .menu-fab {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
-}
-
-.reader-panel {
-  margin-top: 0.5rem;
 }
 
 .bible-switch {
@@ -410,6 +440,10 @@ body:has(.action-bar) .menu-fab {
   scroll-margin: 4rem;
 }
 
+.verse--read {
+  background: var(--color-read);
+}
+
 .verse--highlight {
   background: var(--color-highlight);
 }
@@ -485,19 +519,71 @@ body:has(.action-bar) .menu-fab {
   font-weight: 400;
 }
 
-.action-bar__row {
+.action-bar__head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
-.action-bar__row .button {
+.action-bar__head .action-bar__ref {
   flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
 }
 
-.action-bar__primary {
-  width: 100%;
-  margin-top: 0.5rem;
+/* Small "Share · QT" button: unfolds the panel. */
+.action-bar__more {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.action-bar__more[aria-expanded='true'] {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.action-bar__more:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Compact buttons: the bar must leave the verses visible (44px targets kept). */
+.action-bar .button {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+/* Unfolded panel: one row of three compact buttons. */
+.action-bar__tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+.action-bar__tools .button {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.qt-note__questions {
+  margin: 0 0 0.5rem;
+  color: var(--color-accent);
   font-size: 1.0625rem;
 }
 
@@ -505,7 +591,7 @@ body:has(.action-bar) .menu-fab {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin-top: 0.375rem;
 }
 
 .action-bar__grid .button {
@@ -519,6 +605,138 @@ body:has(.action-bar) .menu-fab {
 
 .action-bar__status--error {
   color: var(--color-error);
+}
+
+/* ── QT notes */
+.qt-notes__open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qt-notes__snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.qt-note__passage {
+  margin: 0 0 1rem;
+}
+
+.qt-note__passage sup {
+  color: var(--color-muted);
+}
+
+/* ── Reading chart */
+.reading__summary {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.reading__books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reading__book + .reading__book {
+  border-top: 1px solid var(--color-line);
+}
+
+.reading__book-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reading__book-head:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.reading__book-name {
+  font-weight: 600;
+}
+
+.reading__book-count {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.reading__book-head .reading__bar {
+  grid-column: 1 / -1;
+}
+
+.reading__bar {
+  display: block;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--color-line);
+}
+
+.reading__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.reading__chapters {
+  padding: 0 0.25rem 0.75rem;
+}
+
+.reading__ch--partial {
+  background: var(--color-read);
+  border-color: var(--color-accent);
+}
+
+.reading__ch--full {
+  background: var(--color-highlight);
+  border-color: var(--color-accent);
+  font-weight: 700;
+}
+
+.reading__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.reading__swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.25rem;
+}
+
+.reading__clear {
+  width: 100%;
+  margin-top: 0.5rem;
 }
 
 /* ── Local stats (settings) */

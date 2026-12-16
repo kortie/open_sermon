@@ -2,10 +2,11 @@
 // (src/app/back.ts) can return to it.
 // Routes: #/ (home), #/read?ref=…, #/search?q=…, #/sermons, #/settings[?section=backup], #/wizard,
 // #/retrieve?ref=…, #/outline[?ref=…|?id=…], #/library[?ref=…&kind=…], #/persona,
-// #/generate?ref=…&kind=example|one_liner, #/bible-import, #/bible-guide (S11), #/about (S16)
+// #/generate?ref=…&kind=example|one_liner, #/bible-import, #/bible-guide (S11), #/about (S16),
+// #/reading (reading chart), #/qt-notes, #/qt-note?ref=…|?id=… (QT notes)
 import { useSyncExternalStore } from 'react';
 
-export type RouteName = 'home' | 'read' | 'search' | 'sermons' | 'settings' | 'wizard' | 'retrieve' | 'outline' | 'library' | 'persona' | 'generate' | 'bible-import' | 'bible-guide' | 'about';
+export type RouteName = 'home' | 'read' | 'search' | 'sermons' | 'settings' | 'wizard' | 'retrieve' | 'outline' | 'library' | 'persona' | 'generate' | 'bible-import' | 'bible-guide' | 'about' | 'reading' | 'qt-note' | 'qt-notes';
 
 export interface Route {
   name: RouteName;
@@ -14,7 +15,7 @@ export interface Route {
   key: string;
 }
 
-const NAMES: readonly RouteName[] = ['home', 'read', 'search', 'sermons', 'settings', 'wizard', 'retrieve', 'outline', 'library', 'persona', 'generate', 'bible-import', 'bible-guide', 'about'];
+const NAMES: readonly RouteName[] = ['home', 'read', 'search', 'sermons', 'settings', 'wizard', 'retrieve', 'outline', 'library', 'persona', 'generate', 'bible-import', 'bible-guide', 'about', 'reading', 'qt-note', 'qt-notes'];
 
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#\/?/, '');

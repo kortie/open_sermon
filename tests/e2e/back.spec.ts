@@ -3,7 +3,7 @@
 // in-screen state first, then the previous screen.
 import { expect, test, type Page } from '@playwright/test';
 import { selectWithChecks } from '../helpers/flow';
-import { nav, openBookPanel } from '../helpers/menu';
+import { nav } from '../helpers/menu';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -39,12 +39,18 @@ test('menu: back closes the menu; then back returns to the previous screen', asy
   await expect(page.getByTestId('home')).toBeVisible();
 });
 
-test('reader: back closes the book panel, then clears the selection, then leaves the reader', async ({ page }) => {
+test('reader: back closes the book list, folds the action panel, then clears the selection, then leaves the reader', async ({ page }) => {
   await skipWizard(page);
   await selectWithChecks(page, '요 15', [1, 2]);
-  await openBookPanel(page);
+  await page.getByTestId('action-more').click();
+  await expect(page.getByTestId('action-panel')).toBeVisible();
+  await page.getByTestId('picker-book').click();
+  await expect(page.getByTestId('picker-panel')).toBeVisible();
   await back(page);
-  await expect(page.getByTestId('ref-input')).toHaveCount(0);
+  await expect(page.getByTestId('picker-panel')).toHaveCount(0);
+  await expect(page.getByTestId('action-panel')).toBeVisible();
+  await back(page);
+  await expect(page.getByTestId('action-panel')).toHaveCount(0);
   await expect(page.getByTestId('action-bar')).toBeVisible();
   await back(page);
   await expect(page.getByTestId('action-bar')).toHaveCount(0);

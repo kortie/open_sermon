@@ -7,6 +7,8 @@ import { getOrCreateDeviceKey } from '../vault/crypto-key';
 import { getDb, req, withTransaction, type StoreName } from '../store/db';
 import { importedVerseRange } from '../store/importedBible';
 import type { OutlineRecord } from '../store/outline';
+import type { QtNoteRecord } from '../store/qtNote';
+import type { ReadingRecord } from '../store/reading';
 import type { SermonBodyRecord, SermonChunkRecord } from '../store/sermon';
 import { computeSourceHash } from '../sermon/styleProfile';
 import { BackupError, decodeFileText, parseEnvelope, parsePayload, type BackupPayload, type ParsedEnvelope } from './format';
@@ -21,7 +23,7 @@ export interface ImportOptions {
   deviceKey?: CryptoKey;
 }
 
-export type ReportedStore = 'sermon_meta' | 'persona' | 'library_item' | 'outline' | 'style_profile' | 'settings' | 'provider_key' | 'imported_bible';
+export type ReportedStore = 'sermon_meta' | 'persona' | 'library_item' | 'outline' | 'style_profile' | 'settings' | 'provider_key' | 'imported_bible' | 'reading_mark' | 'qt_note';
 
 export interface ImportReport {
   /** Records added or replaced, per store. */
@@ -73,7 +75,7 @@ export async function openBackup(file: Blob, password: string, db?: IDBDatabase)
   return parsePayload(new TextDecoder().decode(plain));
 }
 
-const KEYED_STORES = ['persona', 'library_item', 'outline', 'style_profile', 'settings', 'consent_log', 'provider_key', 'imported_bible'] as const;
+const KEYED_STORES = ['persona', 'library_item', 'outline', 'style_profile', 'settings', 'consent_log', 'provider_key', 'imported_bible', 'qt_note'] as const;
 type KeyedStore = (typeof KEYED_STORES)[number];
 
 interface Existing {
@@ -116,7 +118,21 @@ const emptyWritten = (): Record<ReportedStore, number> => ({
   settings: 0,
   provider_key: 0,
   imported_bible: 0,
+  reading_mark: 0,
+  qt_note: 0,
 });
+
+/**
+ * Reading marks of one chapter after the import. Overwrite: the backup's record. Skip: a merge —
+ * every verse keeps the larger count, so verses read on either device stay read and restoring the
+ * same backup twice does not add up.
+ */
+export function mergeReading(existing: ReadingRecord | undefined, incoming: ReadingRecord, policy: ConflictPolicy): ReadingRecord {
+  if (!existing || policy === 'overwrite') return { ...incoming, counts: { ...incoming.counts } };
+  const counts = { ...existing.counts };
+  for (const [v, n] of Object.entries(incoming.counts)) counts[v] = Math.max(counts[v] ?? 0, n);
+  return { book: existing.book, chapter: existing.chapter, counts, updated_at: Math.max(existing.updated_at, incoming.updated_at) };
+}
 
 /**
  * Restore a backup into this device. Conflicts (same id) follow `onConflict` (default skip);
@@ -198,6 +214,8 @@ export async function importBackup(file: Blob, password: string, opts: ImportOpt
   });
   const keys = present.has('provider_key') ? (s.provider_key ?? []).filter((k) => take('provider_key', k.provider)) : [];
   const bibles = present.has('imported_bible') ? (s.imported_bible ?? []).filter((b) => take('imported_bible', b.id as string)) : [];
+  const qtNotes = present.has('qt_note') ? (s.qt_note ?? []).filter((n) => take('qt_note', n.id)) : [];
+  report.written.qt_note = qtNotes.length;
   const bibleIds = new Set(bibles.map((b) => b.id as string));
   const verses = present.has('imported_verse') ? (s.imported_verse ?? []).filter((v) => bibleIds.has(v.bible_id as string)) : [];
   report.written.persona = personas.length;
@@ -240,6 +258,9 @@ export async function importBackup(file: Blob, password: string, opts: ImportOpt
       ...(await encrypt(o.body, deviceKey)),
     })),
   );
+  const qtNoteRecords: QtNoteRecord[] = await Promise.all(
+    qtNotes.map(async (n) => ({ id: n.id, ref: n.ref, created_at: n.created_at, updated_at: n.updated_at, ...(await encrypt(n.body, deviceKey)) })),
+  );
   const keyRecords = await Promise.all(
     keys.map(async (k) => {
       const e = await encrypt(k.key, deviceKey);
@@ -254,14 +275,18 @@ export async function importBackup(file: Blob, password: string, opts: ImportOpt
   );
 
   // --- one transaction --------------------------------------------------------------------------
+  const reading = present.has('reading_mark') ? (s.reading_mark ?? []) : [];
+  report.written.reading_mark = reading.length;
   const stores: StoreName[] = ['sermon_meta', 'sermon_body', 'sermon_chunk', 'style_profile', 'persona', 'library_item', 'outline', 'settings', 'consent_log'];
-  for (const opt of ['provider_key', 'imported_bible', 'imported_verse']) if (present.has(opt)) stores.push(opt as StoreName);
+  for (const opt of ['provider_key', 'imported_bible', 'imported_verse', 'reading_mark', 'qt_note']) if (present.has(opt)) stores.push(opt as StoreName);
   await withTransaction(
     stores,
     'readwrite',
     async (tx) => {
       // Replaced sermons: drop their old chunks first (chunk ids may differ).
       const oldChunkKeys = await Promise.all([...replaced].map((id) => req(tx.objectStore('sermon_chunk').index('by_sermon').getAllKeys(IDBKeyRange.only(id)))));
+      // Reading marks merge with what this device already has (same transaction, read first).
+      const oldReading = await Promise.all(reading.map((r) => req(tx.objectStore('reading_mark').get([r.book, r.chapter])) as Promise<ReadingRecord | undefined>));
       const ops: Promise<unknown>[] = [];
       try {
         queue();
@@ -292,6 +317,12 @@ export async function importBackup(file: Blob, password: string, opts: ImportOpt
         if (present.has('provider_key')) put('provider_key', keyRecords);
         if (present.has('imported_bible')) put('imported_bible', bibles);
         if (present.has('imported_verse')) put('imported_verse', verses);
+        if (present.has('qt_note')) put('qt_note', qtNoteRecords);
+        if (present.has('reading_mark'))
+          put(
+            'reading_mark',
+            reading.map((r, i) => mergeReading(oldReading[i], r, policy)),
+          );
       }
     },
     conn,

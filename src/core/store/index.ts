@@ -9,3 +9,5 @@ export * from './outline';
 export * from './persona';
 export * from './styleProfile';
 export * from './importedBible';
+export * from './reading';
+export * from './qtNote';

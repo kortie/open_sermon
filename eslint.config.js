@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
-const INDEPENDENT_MODULES = ['bible', 'bible-import', 'selection', 'sermon', 'compose', 'persona', 'validate', 'vault', 'backup', 'store'];
+const INDEPENDENT_MODULES = ['bible', 'bible-import', 'selection', 'sermon', 'compose', 'persona', 'validate', 'vault', 'backup', 'store', 'meditation'];
 
 const htmlInjection = [
   { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render LLM/user text as text only (CLAUDE.md rule 9).' },

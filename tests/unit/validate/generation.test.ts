@@ -54,18 +54,18 @@ describe('fixtures', () => {
     expect(run('quote-out-of-range').issues).toContainEqual({ kind: 'verse_out_of_range', ref: 'ROM 8:1' });
   });
 
-  it('ko length 799 and 1201 fail; 800 and 1200 pass', () => {
-    expect(run('ko-799').issues).toEqual([{ kind: 'length', actual: 799, min: 800, max: 1200, unit: 'chars' }]);
-    expect(run('ko-1201').issues).toEqual([{ kind: 'length', actual: 1201, min: 800, max: 1200, unit: 'chars' }]);
-    expect(run('ko-800').ok).toBe(true);
-    expect(run('ko-1200').ok).toBe(true);
+  it('ko length 1499 and 2501 fail; 1500 and 2500 pass', () => {
+    expect(run('ko-1499').issues).toEqual([{ kind: 'length', actual: 1499, min: 1500, max: 2500, unit: 'chars' }]);
+    expect(run('ko-2501').issues).toEqual([{ kind: 'length', actual: 2501, min: 1500, max: 2500, unit: 'chars' }]);
+    expect(run('ko-1500').ok).toBe(true);
+    expect(run('ko-2500').ok).toBe(true);
   });
 
-  it('en length 549 and 751 words fail; 550 and 750 pass', () => {
-    expect(run('en-549', 'en').issues).toEqual([{ kind: 'length', actual: 549, min: 550, max: 750, unit: 'words' }]);
-    expect(run('en-751', 'en').issues).toEqual([{ kind: 'length', actual: 751, min: 550, max: 750, unit: 'words' }]);
-    expect(run('en-550', 'en').ok).toBe(true);
-    expect(run('en-750', 'en').ok).toBe(true);
+  it('en length 999 and 1601 words fail; 1000 and 1600 pass', () => {
+    expect(run('en-999', 'en').issues).toEqual([{ kind: 'length', actual: 999, min: 1000, max: 1600, unit: 'words' }]);
+    expect(run('en-1601', 'en').issues).toEqual([{ kind: 'length', actual: 1601, min: 1000, max: 1600, unit: 'words' }]);
+    expect(run('en-1000', 'en').ok).toBe(true);
+    expect(run('en-1600', 'en').ok).toBe(true);
   });
 
   it('a forbidden-topic light remark drops the light remarks only', () => {

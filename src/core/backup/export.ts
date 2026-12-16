@@ -6,6 +6,8 @@ import { getOrCreateDeviceKey } from '../vault/crypto-key';
 import { putConsentTx, type ConsentRecord } from '../store/consent';
 import { getDb, req, withTransaction, type StoreName } from '../store/db';
 import type { OutlineRecord } from '../store/outline';
+import type { QtNoteRecord } from '../store/qtNote';
+import type { ReadingRecord } from '../store/reading';
 import type { SermonBodyRecord, SermonChunkRecord, SermonMeta } from '../store/sermon';
 import { BACKUP_EXTENSION, BACKUP_SETTING_KEYS, BACKUP_VERSION, buildEnvelope, serializeEnvelope, type BackupPayload, type BackupStores } from './format';
 import { deriveBackupKey, MIN_PASSWORD_LENGTH, PBKDF2_ITERATIONS, passwordLength, randomSalt } from './kdf';
@@ -34,6 +36,8 @@ export interface ExportOptions {
 
 /** Stores that may be missing in this app version (created by later steps). */
 const OPTIONAL_STORES = ['provider_key', 'imported_bible', 'imported_verse'] as const;
+/** Always included when the store exists: reading marks (verse numbers only) and QT notes. */
+const ALWAYS_IF_PRESENT = ['reading_mark', 'qt_note'] as const;
 const BASE_STORES: StoreName[] = ['sermon_meta', 'sermon_body', 'sermon_chunk', 'style_profile', 'persona', 'library_item', 'outline', 'settings', 'consent_log'];
 const KEY_CONSENTS = new Set(['backup_include_key']);
 const BIBLE_CONSENTS = new Set(['bible_rights', 'backup_include_bible']);
@@ -59,6 +63,8 @@ interface RawStores {
   provider_key?: ProviderKeyRecord[];
   imported_bible?: Record<string, unknown>[];
   imported_verse?: Record<string, unknown>[];
+  reading_mark?: ReadingRecord[];
+  qt_note?: QtNoteRecord[];
 }
 
 /** File name suggested for the download, e.g. open-sermon-20261105-1430.osbackup. */
@@ -77,6 +83,7 @@ export async function countProviderKeys(db?: IDBDatabase): Promise<number> {
 async function readStores(conn: IDBDatabase, includeKeys: boolean, includeBibles: boolean): Promise<RawStores> {
   const optional = OPTIONAL_STORES.filter((s) => conn.objectStoreNames.contains(s) && (s === 'provider_key' ? includeKeys : includeBibles));
   const names = [...BASE_STORES, ...(optional as unknown as StoreName[])];
+  for (const s of ALWAYS_IF_PRESENT) if (conn.objectStoreNames.contains(s)) names.push(s);
   return withTransaction(
     names,
     'readonly',
@@ -175,6 +182,12 @@ export async function collectPayload(opts: Omit<ExportOptions, 'password' | 'ite
   }
   if (raw.imported_bible) stores.imported_bible = raw.imported_bible;
   if (raw.imported_verse) stores.imported_verse = raw.imported_verse;
+  if (raw.reading_mark)
+    stores.reading_mark = raw.reading_mark.map((r) => ({ book: r.book, chapter: r.chapter, counts: r.counts, updated_at: r.updated_at }));
+  if (raw.qt_note)
+    stores.qt_note = await Promise.all(
+      raw.qt_note.map(async (n) => ({ id: n.id, ref: n.ref, created_at: n.created_at, updated_at: n.updated_at, body: await decryptText(n.ciphertext, n.iv, key) })),
+    );
   return { version: BACKUP_VERSION, stores };
 }
 

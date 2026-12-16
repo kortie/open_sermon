@@ -26,7 +26,8 @@ test('22px applies at once, persists after reload, and keeps layouts within the 
 
   await nav(page, 'read');
   await expect(page.getByTestId('viewer')).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId('picker-toggle').click();
+  await noHorizontalScroll(page);
+  await page.getByTestId('picker-book').click();
   await noHorizontalScroll(page);
 
   await nav(page, 'settings');
